@@ -1,0 +1,72 @@
+[
+  {
+    "doc_id": "58f64d3d61b7",
+    "file_path": "C:\\Users\\dell\\AppData\\Local\\Temp\\tmpkfl_gbkj\\images\\data_flow_diagram.png",
+    "file_name": "data_flow_diagram.png",
+    "extension": ".png",
+    "collection": "default",
+    "tags": [],
+    "width": 320,
+    "height": 200,
+    "visual_hash": "0000808000000000",
+    "file_size_bytes": 1350,
+    "created_at": 1795994452.3281815,
+    "metadata": {}
+  },
+  {
+    "doc_id": "58f64d3d61b7",
+    "file_path": "C:\\Users\\dell\\AppData\\Local\\Temp\\tmp_nwl8pcs\\images\\data_flow_diagram.png",
+    "file_name": "data_flow_diagram.png",
+    "extension": ".png",
+    "collection": "default",
+    "tags": [],
+    "width": 320,
+    "height": 200,
+    "visual_hash": "0000808000000000",
+    "file_size_bytes": 1350,
+    "created_at": 1795994538.037666,
+    "metadata": {}
+  },
+  {
+    "doc_id": "df83720f10c2",
+    "file_path": "C:\\Users\\dell\\Desktop\\Visual-Memory-RAG\\data\\images\\data_flow_diagram.png",
+    "file_name": "data_flow_diagram.png",
+    "extension": ".png",
+    "collection": "default",
+    "tags": [],
+    "width": 640,
+    "height": 260,
+    "visual_hash": "0000008ccc8c8080",
+    "file_size_bytes": 3883,
+    "created_at": 1796573095.7243474,
+    "metadata": {}
+  },
+  {
+    "doc_id": "08d3647d481a",
+    "file_path": "C:\\Users\\dell\\Desktop\\Visual-Memory-RAG\\data\\images\\evaluation_chart.png",
+    "file_name": "evaluation_chart.png",
+    "extension": ".png",
+    "collection": "default",
+    "tags": [],
+    "width": 640,
+    "height": 260,
+    "visual_hash": "0020a0a8a8a88880",
+    "file_size_bytes": 4018,
+    "created_at": 1796573095.749347,
+    "metadata": {}
+  },
+  {
+    "doc_id": "5da635ecf90a",
+    "file_path": "C:\\Users\\dell\\Desktop\\Visual-Memory-RAG\\data\\images\\model_architecture.png",
+    "file_name": "model_architecture.png",
+    "extension": ".png",
+    "collection": "default",
+    "tags": [],
+    "width": 640,
+    "height": 260,
+    "visual_hash": "8080ccccc8cc8080",
+    "file_size_bytes": 4174,
+    "created_at": 1796573095.7753482,
+    "metadata": {}
+  }
+]

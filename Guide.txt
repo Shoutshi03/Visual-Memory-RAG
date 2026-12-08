@@ -1,0 +1,147 @@
+================================================================================
+                    VISUAL-MEMORY-RAG : GUIDE D'ÉVOLUTION & ROADMAP
+================================================================================
+
+Ce guide détaille l'architecture actuelle du système, les fonctionnalités déjà
+mises en production dans le projet, ainsi que les spécifications techniques des
+prochaines étapes pour transformer Visual-Memory-RAG en une plateforme de vision
+d'entreprise à grande échelle.
+
+--------------------------------------------------------------------------------
+PARTIE 1 : ÉTAT DES LIEUX - AMÉLIORATIONS DÉJÀ IMPLÉMENTÉES
+--------------------------------------------------------------------------------
+
+1. MOTEUR DE MÉMOIRE VISUELLE & CATALOGUE (src/memory.py)
+   - Catalogue persistant des documents et images (JSON).
+   - Hachage perceptuel visuel (dHash) pour détecter automatiquement les doublons
+     ou quasi-doublons visuels (calcul de la distance de Hamming).
+   - Filtrage et organisation par collections (ex: tech, finance, schémas).
+   - Historique conversationnel multi-tours associant chaque question aux preuves
+     visuelles citées.
+   - Export automatique des sessions de recherche au format Markdown ou JSON.
+
+2. GÉNÉRATEUR MULTIMODAL ANCRÉ (src/generator.py)
+   - Véritable couche de Génération (RAG) reliant la recherche à une synthèse.
+   - Synthèse de réponses naturelles avec citations directes [Doc #1: image.png].
+   - Score de confiance calculé d'après les affinités multi-patchs.
+   - Modes de génération : "Synthèse structurée" et "Résumé concis".
+
+3. EXPLICABILITÉ VISUELLE & ANALYSE DE PATCHS (src/explain.py)
+   - Carte de chaleur (Heatmap d'attention visuelle / Saliency) modélisant
+     l'intensité de similarité des patchs.
+   - Zoom haute résolution (Crop & Focus) automatique sur la zone la plus
+     pertinente avec cadre d'accentuation.
+   - Délimitation par Bounding Box avec coins de visée et badge de score.
+
+4. MOTEUR DE RECHERCHE FILTRÉ (src/retrieval.py)
+   - Recherche late-interaction (MaxSim) multi-vecteurs via Byaldi/ColPali.
+   - Filtrage dynamique par score minimum et par collection.
+   - Déduplication visuelle à la volée (évite les diapositives redondantes).
+   - Télémétrie en temps réel (latence en millisecondes, candidats filtrés).
+
+5. STUDIO INTERACTIF MULTI-ONGLETS (app.py)
+   - Onglet 1 : Recherche & Synthèse VLM avec visualisation 3-en-1 (BBox, Heatmap, Zoom).
+   - Onglet 2 : Explorateur de mémoire visuelle & détecteur de doublons.
+   - Onglet 3 : Studio d'ingestion directe par glisser-déposer de fichiers.
+   - Onglet 4 : Historique des sessions et export Markdown téléchargeable.
+   - Onglet 5 : Diagnostics matériels et détection automatique CUDA/Poppler.
+
+6. PROFILAGE MATÉRIEL & CONFIGURATION (src/config.py)
+   - Détection automatique de CUDA, nombre de GPU, VRAM et outils Poppler.
+   - Configuration centralisée des chemins, seuils et extensions supportées.
+
+--------------------------------------------------------------------------------
+PARTIE 2 : FEUILLE DE ROUTE (ROADMAP) POUR LES ÉTAPES SUIVANTES
+--------------------------------------------------------------------------------
+
+Voici les améliorations avancées à implémenter dans les prochaines versions :
+
+--------------------------------------------------------------------------------
+PHASE 1 : INDEXATION VECTORIELLE DISTRIBUÉE (SCALABILITÉ À GRANDE ÉCHELLE)
+--------------------------------------------------------------------------------
+Objectif : Gérer des millions de pages PDF et d'images sans saturer la RAM.
+
+Spécifications techniques :
+1. Intégration d'une base vectorielle supportant nativement le Late Interaction :
+   - Qdrant (support natif multi-vecteurs avec opérateur MaxSim / ColBERT).
+   - Vespa (moteur hybride optimisé pour les représentations tensorielles par patch).
+   - Milvus 2.4+ (vecteurs clairsemés et denses).
+2. Quantisation scalaire et binaire des patchs :
+   - Passer les embeddings float32 (dim 128 par patch, ~1024 patchs par page = 512 Ko/page)
+     en int8 ou binaire pour réduire l'empreinte mémoire d'un facteur 4x à 16x.
+3. Architecture Sharding / Workers :
+   - Distribuer l'ingestion d'images sur des workers Celery/Redis avec GPU fanning.
+
+--------------------------------------------------------------------------------
+PHASE 2 : INTÉGRATION DE VLM AVANCÉS EN STREAMING (QUESTION-ANSWERING COMPLET)
+--------------------------------------------------------------------------------
+Objectif : Remplacer la synthèse heuristique par un modèle VLM de pointe local
+ou via API, avec streaming mot par mot.
+
+Spécifications techniques :
+1. VLM Locaux intégrés :
+   - Qwen2-VL-7B-Instruct ou Pixtral-12B via vLLM ou HuggingFace Transformers.
+   - SmollM-Vision ou Moondream2 pour les environnements à ressources limitées (CPU/Edge).
+2. Format de prompt multimodal :
+   - Envoyer la requête textuelle accompagnée des 3 meilleures images recadrées
+     sur leurs zones d'attention (crops haute résolution générés par src/explain.py).
+3. Streaming WebSocket :
+   - Implémenter TextIteratorStreamer pour voir la réponse se générer en direct
+     dans l'interface Gradio.
+4. Fallback API Cloud :
+   - Connecteurs pour Gemini 1.5 Pro / Flash et OpenAI GPT-4o (Vision) en cas de
+     besoin de raisonnement complexe sur graphiques financiers ou schémas d'ingénierie.
+
+--------------------------------------------------------------------------------
+PHASE 3 : RECHERCHE HYBRIDE VISUELLE + TEXTUELLE (CROSS-VERIFICATION)
+--------------------------------------------------------------------------------
+Objectif : Combiner la puissance sémantique de ColPali avec la précision exacte
+du mot-à-mot (références de pièces, numéros de facture, codes-barres).
+
+Spécifications techniques :
+1. Pipeline Hybride à deux canaux :
+   - Canal A (Visuel) : ColPali/ColQwen2 (late interaction visuel).
+   - Canal B (Textuel) : BM25 ou Sparse Lexical Search sur texte extrait via Surya-OCR
+     ou PaddleOCR léger.
+2. Reciprocal Rank Fusion (RRF) :
+   - Score final : RRF_Score(d) = (alpha / (60 + Rang_Visuel(d))) + ((1 - alpha) / (60 + Rang_OCR(d)))
+   - Permet de retrouver instantanément des documents avec un numéro d'immatriculation
+     ou un code produit minuscule tout en gardant la compréhension spatiale globale.
+
+--------------------------------------------------------------------------------
+PHASE 4 : FINE-TUNING DE COLPALI SUR DONNÉES MÉTIER (DOMAIN ADAPTATION)
+--------------------------------------------------------------------------------
+Objectif : Adapter le modèle aux spécificités de vos documents (plans d'architecte,
+schémas électroniques, formulaires médicaux, documents boursiers).
+
+Spécifications techniques :
+1. Méthode d'entraînement :
+   - LoRA (Low-Rank Adaptation) appliquée sur le vision encoder et les têtes de projection.
+   - Utilisation de la bibliothèque `peft` et du repo officiel `colpali-engine`.
+2. Données d'entraînement :
+   - Paires (Question en langage naturel, Page cible) + éventuellement Bounding Box.
+   - Fonction de perte : InfoNCE / Contrastive Loss avec hard negatives (pages du même document).
+3. Évaluation :
+   - Mesure du Recall@1, Recall@5 et MRR (Mean Reciprocal Rank) sur un ensemble de test dédié.
+
+--------------------------------------------------------------------------------
+PHASE 5 : DÉPLOIEMENT INDUSTRIEL & API SERVING
+--------------------------------------------------------------------------------
+Objectif : Fournir une API prête pour la production d'entreprise.
+
+Spécifications techniques :
+1. API REST / FastAPI asynchrone :
+   - POST /v1/index : Ingestion asynchrone d'un document PDF ou d'une image.
+   - POST /v1/search : Recherche top-k avec filtres et déduplication.
+   - POST /v1/rag/ask : Pipeline complète (Recherche + Synthèse VLM avec citations).
+   - GET /v1/memory/stats : Télémétrie et métriques du catalogue.
+2. Conteneurisation Docker :
+   - Image multi-stage `Dockerfile.gpu` basée sur nvidia/cuda:12.2.0-runtime-ubuntu22.04.
+   - Pré-chargement des poids de modèles au build pour démarrage instantané.
+3. Observabilité & Monitoring :
+   - Tracing OpenTelemetry et métriques Prometheus (temps d'inférence, mémoire VRAM,
+     qualité des résultats, feedback utilisateur).
+
+================================================================================
+FIN DU GUIDE
+================================================================================
